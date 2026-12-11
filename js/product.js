@@ -59,26 +59,21 @@
           <div class="product-info">
             <p class="eyebrow mb-2">${esc(Shop.brandName(p.brand))}</p>
             <h1 class="product-title">${esc(p.title)}</h1>
-            <div class="d-flex align-items-center mb-3" id="rating-summary">
-              ${Shop.stars(p.rating)}<span class="ml-2 text-muted">${p.rating.toFixed(1)} / 5</span>
-            </div>
-
-            <div class="price-block mb-3">
-              <span class="price price-xl">${Shop.formatPrice(p.price, p.currency)}</span>
-              ${p.beforeDiscount > p.price ? `
-                <s class="old-price">${Shop.formatPrice(p.beforeDiscount, p.currency)}</s>
-                <span class="save-badge">You save ${Shop.formatPrice(p.beforeDiscount - p.price, p.currency)}</span>` : ''}
+            <div class="rating-line" id="rating-summary">
+              ${Shop.stars(p.rating)}<span>${p.rating.toFixed(1)} out of 5</span>
             </div>
 
             <p class="product-description">${esc(p.description || 'No description available.')}</p>
 
-            <ul class="spec-list">
-              <li><span>Availability</span>${stockText(p)}</li>
-              ${p.category ? `<li><span>Category</span>${esc(Shop.capitalize(p.category))}</li>` : ''}
-              ${p.warranty ? `<li><span>Warranty</span>${esc(p.warranty)} year${p.warranty > 1 ? 's' : ''}</li>` : ''}
-              ${p.issueDate ? `<li><span>Released</span>${esc(Shop.formatDate(p.issueDate))}</li>` : ''}
-              <li><span>Delivery</span>Free · 2–3 business days</li>
-            </ul>
+            <div class="price-panel">
+              <div class="price-block">
+                <span class="price price-xl">${Shop.formatPrice(p.price, p.currency)}</span>
+                ${p.beforeDiscount > p.price ? `
+                  <s class="old-price">${Shop.formatPrice(p.beforeDiscount, p.currency)}</s>
+                  <span class="save-badge">Save ${Shop.formatPrice(p.beforeDiscount - p.price, p.currency)}</span>` : ''}
+              </div>
+              <div class="note">${stockText(p)}</div>
+            </div>
 
             <div class="buy-row">
               <div class="qty" role="group" aria-label="Quantity">
@@ -87,7 +82,7 @@
                 <button type="button" class="qty-btn" data-step="1" aria-label="Increase quantity"><i class="fas fa-plus" aria-hidden="true"></i></button>
               </div>
               <button type="button" class="btn btn-pink btn-lg flex-grow-1" id="add-btn" ${p.stock === 0 ? 'disabled' : ''}>
-                <i class="fas fa-cart-plus mr-2" aria-hidden="true"></i>${p.stock === 0 ? 'Out of stock' : 'Add to cart'}
+                <i class="fas fa-shopping-bag mr-2" aria-hidden="true"></i>${p.stock === 0 ? 'Out of stock' : 'Add to cart'}
               </button>
               <button type="button" class="btn btn-outline-pink btn-lg icon-btn ${inWish ? 'active' : ''}" id="wish-btn"
                       aria-pressed="${inWish}" aria-label="${inWish ? 'Remove from' : 'Add to'} wishlist">
@@ -98,12 +93,27 @@
               </button>
             </div>
 
+            <div class="perks">
+              <div><i class="fas fa-truck" aria-hidden="true"></i>Free delivery</div>
+              <div><i class="fas fa-undo-alt" aria-hidden="true"></i>30-day returns</div>
+              <div><i class="fas fa-lock" aria-hidden="true"></i>Secure checkout</div>
+            </div>
+
+            <ul class="spec-list">
+              ${p.category ? `<li><span>Category</span>${esc(Shop.capitalize(p.category))}</li>` : ''}
+              <li><span>Brand</span>${esc(Shop.brandName(p.brand))}</li>
+              ${p.warranty ? `<li><span>Warranty</span>${esc(p.warranty)} year${p.warranty > 1 ? 's' : ''}</li>` : ''}
+              ${p.issueDate ? `<li><span>Released</span>${esc(Shop.formatDate(p.issueDate))}</li>` : ''}
+            </ul>
+
             <div class="rate-box">
-              <p class="mb-2 font-weight-600">Rate this product</p>
+              <div>
+                <p class="mb-0 font-weight-600">Rate this product</p>
+                <small class="text-muted">Needs an account with a verified email.</small>
+              </div>
               <div class="star-input" role="radiogroup" aria-label="Your rating">
                 ${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="false" data-rate="${n}" aria-label="${n} star${n > 1 ? 's' : ''}"><i class="far fa-star" aria-hidden="true"></i></button>`).join('')}
               </div>
-              <small class="text-muted d-block mt-1">You need to be logged in with a verified email to rate.</small>
             </div>
           </div>
         </div>
@@ -125,6 +135,7 @@
       thumb.addEventListener('click', () => {
         const main = document.getElementById('main-image');
         delete main.dataset.failed;
+        main.classList.remove('is-fallback');
         main.src = thumb.dataset.src;
         container.querySelectorAll('.thumb').forEach((t) => t.classList.toggle('active', t === thumb));
       }));
@@ -186,7 +197,7 @@
       if (updated && updated.rating !== undefined) {
         p.rating = Number(updated.rating) || p.rating;
         document.getElementById('rating-summary').innerHTML =
-          `${Shop.stars(p.rating)}<span class="ml-2 text-muted">${p.rating.toFixed(1)} / 5</span>`;
+          `${Shop.stars(p.rating)}<span>${p.rating.toFixed(1)} out of 5</span>`;
       }
       Shop.toast('Thanks for your rating!');
     } catch (err) {

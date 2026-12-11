@@ -84,11 +84,13 @@
     root.innerHTML = `
       <div class="row">
         <div class="col-lg-8 mb-4">
+          <div class="cart-panel">
           <div class="cart-head">
             <span>${count} item${count === 1 ? '' : 's'}</span>
             <button type="button" class="link-btn" data-clear>Clear cart</button>
           </div>
           <ul class="cart-list">${items.map(itemRow).join('')}</ul>
+          </div>
           <a href="index.html#products-section" class="link-back"><i class="fas fa-arrow-left mr-2" aria-hidden="true"></i>Continue shopping</a>
         </div>
         <div class="col-lg-4">${summary()}</div>

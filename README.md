@@ -10,6 +10,7 @@ An online shop for laptops and phones, built with plain JavaScript, Bootstrap 4 
 - **Cart**: quantity controls, remove and clear, promo code `PINK10` (10% off), and separate totals for USD and GEL prices. It is saved in `localStorage` and stays in sync across tabs.
 - **Wishlist**: save products with the heart button
 - **Accounts**: register and log in against the API, with clear error messages and a user menu
+- **Design**: light and dark themes (follows the system setting, with a toggle in the header), deal-of-the-day countdown, shop-by-brand strip and category cards
 - **Polish**: skeleton loaders, toasts, empty and error states with retry, responsive mobile layout, keyboard and screen-reader friendly, `prefers-reduced-motion` support
 
 ## Run locally

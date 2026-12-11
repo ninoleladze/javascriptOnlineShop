@@ -99,7 +99,7 @@
       issueDate: p.issueDate,
       image: productImage(p),
       images: (Array.isArray(p.images) ? p.images : []).filter(Boolean),
-      fallbackImage: placeholder(p.title),
+      fallbackImage: (p.category && p.category.image) || placeholder(p.title),
     };
   }
 
@@ -227,6 +227,7 @@
     const img = e.target;
     if (img.tagName !== 'IMG' || img.dataset.failed) return;
     img.dataset.failed = '1';
+    img.classList.add('is-fallback');
     img.src = img.dataset.fallback || placeholder(img.alt);
   }, true);
 

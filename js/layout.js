@@ -5,8 +5,11 @@
   const { esc } = Shop;
   const page = document.body.dataset.page;
 
+  const params = new URLSearchParams(location.search);
+  const navKey = page === 'home' ? ({ 1: 'laptops', 2: 'phones' }[params.get('category')] || 'home') : page;
+
   function navLink(href, label, key) {
-    const active = key === page;
+    const active = key === navKey;
     return `<li class="nav-item"><a class="nav-link ${active ? 'active' : ''}" href="${href}" ${active ? 'aria-current="page"' : ''}>${label}</a></li>`;
   }
 
@@ -14,33 +17,36 @@
     const q = new URLSearchParams(location.search).get('q') || '';
     return `
     <a class="skip-link" href="#main">Skip to content</a>
-    <nav class="navbar navbar-expand-lg navbar-dark site-nav" aria-label="Main">
+    <div class="announce">Free delivery on every order · Use code <strong>PINK10</strong> for 10% off</div>
+    <nav class="navbar navbar-expand-lg site-nav" aria-label="Main">
       <div class="container">
-        <a class="navbar-brand" href="index.html"><i class="fas fa-shopping-bag mr-2" aria-hidden="true"></i>PinkShop</a>
-        <div class="d-flex align-items-center order-lg-3">
+        <a class="brand" href="index.html"><span class="brand-mark"><i class="fas fa-shopping-bag" aria-hidden="true"></i></span>PinkShop</a>
+        <div class="nav-actions order-lg-3">
+          <button type="button" class="nav-icon" id="theme-toggle" aria-label="Switch to dark mode"><i class="fas fa-moon" aria-hidden="true"></i></button>
           <a class="nav-icon" href="wishlist.html" aria-label="Wishlist">
-            <i class="fas fa-heart" aria-hidden="true"></i><span class="nav-badge d-none" data-badge="wishlist">0</span>
+            <i class="far fa-heart" aria-hidden="true"></i><span class="nav-badge d-none" data-badge="wishlist">0</span>
           </a>
           <a class="nav-icon" href="cart.html" aria-label="Cart">
-            <i class="fas fa-shopping-cart" aria-hidden="true"></i><span class="nav-badge d-none" data-badge="cart">0</span>
+            <i class="fas fa-shopping-bag" aria-hidden="true"></i><span class="nav-badge d-none" data-badge="cart">0</span>
           </a>
-          <div id="account-slot" class="ml-2"></div>
-          <button class="navbar-toggler ml-2" type="button" data-toggle="collapse" data-target="#mainNav"
+          <div id="account-slot"></div>
+          <button class="navbar-toggler ml-1" type="button" data-toggle="collapse" data-target="#mainNav"
                   aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
+            <i class="fas fa-bars" aria-hidden="true"></i>
           </button>
         </div>
         <div class="collapse navbar-collapse order-lg-2" id="mainNav">
-          <ul class="navbar-nav mr-auto">
+          <ul class="navbar-nav mr-lg-3">
             ${navLink('index.html', 'Home', 'home')}
             ${navLink('index.html#products-section', 'Shop', 'shop')}
-            ${navLink('wishlist.html', 'Wishlist', 'wishlist')}
-            ${navLink('cart.html', 'Cart', 'cart')}
+            ${navLink('index.html?category=1#products-section', 'Laptops', 'laptops')}
+            ${navLink('index.html?category=2#products-section', 'Phones', 'phones')}
           </ul>
-          <form id="nav-search" class="nav-search my-2 my-lg-0 mr-lg-3" role="search">
+          <form id="nav-search" class="nav-search ml-lg-auto mr-lg-2" role="search">
+            <i class="fas fa-search search-icon" aria-hidden="true"></i>
             <label for="nav-search-input" class="sr-only">Search products</label>
-            <input id="nav-search-input" type="search" name="q" class="form-control" placeholder="Search products…" value="${esc(q)}" autocomplete="off">
-            <button type="submit" aria-label="Search"><i class="fas fa-search" aria-hidden="true"></i></button>
+            <input id="nav-search-input" type="search" name="q" class="form-control" placeholder="Search laptops, phones…" value="${esc(q)}" autocomplete="off">
+            <button type="submit">Search</button>
           </form>
         </div>
       </div>
@@ -52,11 +58,11 @@
     <footer class="site-footer">
       <div class="container">
         <div class="row">
-          <div class="col-md-5 mb-4">
-            <h2 class="footer-title">PinkShop</h2>
-            <p>Laptops and phones from the brands you love — hand-picked deals, fast delivery and easy returns.</p>
+          <div class="col-lg-5 mb-4">
+            <a class="brand mb-3" href="index.html"><span class="brand-mark"><i class="fas fa-shopping-bag" aria-hidden="true"></i></span>PinkShop</a>
+            <p>Laptops and phones from the brands you love — hand-picked deals, free delivery and 30-day returns.</p>
           </div>
-          <div class="col-6 col-md-3 mb-4">
+          <div class="col-6 col-lg-2 offset-lg-1 mb-4">
             <h2 class="footer-title">Shop</h2>
             <ul class="footer-links">
               <li><a href="index.html#products-section">All products</a></li>
@@ -64,17 +70,24 @@
               <li><a href="index.html?category=2#products-section">Phones</a></li>
             </ul>
           </div>
-          <div class="col-6 col-md-4 mb-4">
+          <div class="col-6 col-lg-2 mb-4">
             <h2 class="footer-title">Account</h2>
             <ul class="footer-links">
               <li><a href="cart.html">Cart</a></li>
               <li><a href="wishlist.html">Wishlist</a></li>
             </ul>
           </div>
+          <div class="col-lg-2 mb-4">
+            <h2 class="footer-title">We accept</h2>
+            <div class="pay-icons" aria-label="Visa, Mastercard, Apple Pay, Google Pay">
+              <i class="fab fa-cc-visa" aria-hidden="true"></i><i class="fab fa-cc-mastercard" aria-hidden="true"></i>
+              <i class="fab fa-apple-pay" aria-hidden="true"></i><i class="fab fa-google-pay" aria-hidden="true"></i>
+            </div>
+          </div>
         </div>
         <div class="footer-bottom">
-          <p class="mb-0">&copy; ${new Date().getFullYear()} PinkShop · Demo store powered by the
-            <a href="https://everrest.educata.dev" target="_blank" rel="noopener">EverREST API</a></p>
+          <span>&copy; ${new Date().getFullYear()} PinkShop. Demo store.</span>
+          <span>Powered by the <a href="https://everrest.educata.dev" target="_blank" rel="noopener">EverREST API</a></span>
         </div>
       </div>
     </footer>`;
@@ -204,11 +217,11 @@
       const name = user.firstName || (user.email || 'Account').split('@')[0];
       slot.innerHTML = `
         <div class="dropdown">
-          <button class="btn btn-nav dropdown-toggle" type="button" id="userMenu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            <i class="fas fa-user-circle mr-1" aria-hidden="true"></i><span class="d-none d-sm-inline">${esc(name)}</span>
+          <button class="nav-icon" type="button" id="userMenu" aria-label="Account menu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <i class="fas fa-user-circle" aria-hidden="true"></i>
           </button>
           <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userMenu">
-            <span class="dropdown-item-text small text-muted">${esc(user.email || '')}</span>
+            <span class="dropdown-item-text"><strong>${esc(name)}</strong><br><small class="text-muted">${esc(user.email || '')}</small></span>
             ${user.verified === false ? '<span class="dropdown-item-text small text-warning"><i class="fas fa-exclamation-triangle mr-1"></i>Email not verified</span>' : ''}
             <div class="dropdown-divider"></div>
             <button class="dropdown-item" type="button" id="logout-btn"><i class="fas fa-sign-out-alt mr-2"></i>Log out</button>
@@ -222,7 +235,7 @@
       });
     } else {
       slot.innerHTML = `<button class="btn btn-nav" type="button" data-toggle="modal" data-target="#loginModal">
-        <i class="fas fa-user mr-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Log in</span></button>`;
+        <i class="far fa-user d-sm-none" aria-hidden="true"></i><span class="d-none d-sm-inline">Sign in</span><span class="sr-only d-sm-none">Sign in</span></button>`;
     }
   }
 
@@ -367,12 +380,30 @@
     });
   }
 
+  /* ---------- theme ---------- */
+  function renderThemeToggle() {
+    const btn = document.getElementById('theme-toggle');
+    const dark = document.documentElement.dataset.theme === 'dark';
+    btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    btn.querySelector('i').className = dark ? 'fas fa-sun' : 'fas fa-moon';
+  }
+  function bindTheme() {
+    renderThemeToggle();
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('pinkshop.theme', next);
+      renderThemeToggle();
+    });
+  }
+
   /* ---------- boot ---------- */
   document.getElementById('site-header').innerHTML = headerHtml();
   document.getElementById('site-footer').innerHTML = footerHtml();
   document.body.insertAdjacentHTML('beforeend', modalsHtml());
 
   renderAccount();
+  bindTheme();
   bindModals();
   bindSearch();
   updateCartBadge();

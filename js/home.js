@@ -20,6 +20,7 @@
   const pagerEl = document.getElementById('pagination');
 
   let categories = [];
+  let brands = [];
   let requestId = 0;
 
   /* ---------- state <-> URL ---------- */
@@ -154,59 +155,97 @@
   function update(changes, opts) {
     state = { ...state, ...changes, page: changes.page || 1 };
     syncForm();
+    if (brands.length) renderBrandRow(brands);
     loadProducts(opts);
   }
 
-  /* ---------- featured deal + categories ---------- */
+  /* ---------- featured deal + categories + brands ---------- */
+  function startCountdown(el) {
+    const tick = () => {
+      const now = new Date();
+      const end = new Date(now); end.setHours(24, 0, 0, 0);
+      const s = Math.max(0, Math.floor((end - now) / 1000));
+      const pad = (n) => String(n).padStart(2, '0');
+      el.innerHTML = `<i class="far fa-clock" aria-hidden="true"></i> Ends in <b>${pad(Math.floor(s / 3600))}</b>:<b>${pad(Math.floor(s / 60) % 60)}</b>:<b>${pad(s % 60)}</b>`;
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
   async function loadFeatured() {
     const box = document.getElementById('featured-deal');
     try {
-      // Pick the best-rated of the most discounted products.
       const data = await api.searchProducts({ pageSize: 50, sortBy: 'rating', sortDirection: 'desc' });
-      const products = (data.products || []).map(Shop.normalize).filter((p) => p.stock > 0);
-      const deal = products.sort((a, b) => b.discount - a.discount)[0];
+      const all = (data.products || []).map(Shop.normalize);
+      const stat = document.getElementById('stat-products');
+      if (stat && data.total) stat.textContent = data.total;
+      // The deal of the day: the biggest discount among in-stock products.
+      const deal = all.filter((p) => p.stock > 0).sort((a, b) => b.discount - a.discount)[0];
       if (!deal) throw new Error('No deal');
       Shop.productCache.set(deal.id, deal);
       box.dataset.id = deal.id;
+      const url = `product-details.html?id=${encodeURIComponent(deal.id)}`;
       box.innerHTML = `
-        <span class="tag tag-sale">Deal of the day · -${deal.discount}%</span>
-        <a href="product-details.html?id=${encodeURIComponent(deal.id)}" class="featured-media" tabindex="-1" aria-hidden="true">
+        <div class="featured-top">
+          <span class="tag tag-sale">Deal of the day · -${deal.discount}%</span>
+          <span class="countdown" aria-hidden="true"></span>
+        </div>
+        <a href="${url}" class="featured-media" tabindex="-1" aria-hidden="true">
           <img src="${esc(deal.image)}" data-fallback="${esc(deal.fallbackImage)}" alt="" referrerpolicy="no-referrer">
         </a>
         <div class="featured-body">
-          <p class="small text-muted mb-1">${esc(Shop.brandName(deal.brand))} · ${Shop.stars(deal.rating)}</p>
-          <h2 class="h5"><a href="product-details.html?id=${encodeURIComponent(deal.id)}">${esc(deal.title)}</a></h2>
-          <div class="d-flex align-items-center justify-content-between flex-wrap">
+          <div class="meta">${esc(Shop.brandName(deal.brand))} <span>·</span> ${Shop.stars(deal.rating)}</div>
+          <h2><a href="${url}">${esc(deal.title)}</a></h2>
+          <div class="d-flex align-items-center justify-content-between flex-wrap" style="gap:.75rem">
             <div class="price-block">
               <span class="price price-lg">${Shop.formatPrice(deal.price, deal.currency)}</span>
               <s class="old-price">${Shop.formatPrice(deal.beforeDiscount, deal.currency)}</s>
             </div>
-            <button type="button" class="btn btn-pink" data-action="add-to-cart"><i class="fas fa-cart-plus mr-1" aria-hidden="true"></i>Add to cart</button>
+            <button type="button" class="btn btn-pink" data-action="add-to-cart"><i class="fas fa-cart-plus mr-2" aria-hidden="true"></i>Add to cart</button>
           </div>
         </div>`;
+      startCountdown(box.querySelector('.countdown'));
       Shop.bindProductGrid(box);
     } catch (e) {
       box.innerHTML = `<div class="featured-fallback"><i class="fas fa-laptop" aria-hidden="true"></i><i class="fas fa-mobile-alt" aria-hidden="true"></i></div>`;
     }
   }
 
+  function renderBrandRow(brands) {
+    const row = document.getElementById('brand-row');
+    if (!row) return;
+    row.innerHTML = '<span class="brand-label">Shop by brand</span>' + brands.map((b) =>
+      `<button type="button" class="brand-btn ${b === state.brand ? 'active' : ''}" data-brand="${esc(b)}" aria-pressed="${b === state.brand}">${esc(Shop.brandName(b))}</button>`).join('');
+  }
+
   async function loadFilterOptions() {
     try {
-      const [cats, brands] = await Promise.all([api.getCategories(), api.getBrands()]);
+      const [cats, brandList] = await Promise.all([api.getCategories(), api.getBrands()]);
       categories = Array.isArray(cats) ? cats : [];
+      brands = (Array.isArray(brandList) ? brandList : []).sort();
       form.category.innerHTML = '<option value="">All categories</option>' +
         categories.map((c) => `<option value="${esc(c.id)}">${esc(Shop.capitalize(c.name))}</option>`).join('');
       form.brand.innerHTML = '<option value="">All brands</option>' +
-        (Array.isArray(brands) ? brands : []).sort().map((b) => `<option value="${esc(b)}">${esc(Shop.brandName(b))}</option>`).join('');
-      document.getElementById('category-tiles').innerHTML = categories.map((c) => `
-        <button type="button" class="category-tile" data-category="${esc(c.id)}">
+        brands.map((b) => `<option value="${esc(b)}">${esc(Shop.brandName(b))}</option>`).join('');
+      const statBrands = document.getElementById('stat-brands');
+      if (statBrands && brands.length) statBrands.textContent = brands.length;
+      renderBrandRow(brands);
+
+      const counts = await Promise.all(categories.map((c) =>
+        api.searchProducts({ categoryId: c.id, pageSize: 1 }).then((d) => d.total).catch(() => null)));
+      document.getElementById('category-tiles').innerHTML = categories.map((c, i) => `
+        <button type="button" class="category-card" data-category="${esc(c.id)}">
+          <div>
+            <h3>${esc(Shop.capitalize(c.name))}</h3>
+            ${counts[i] != null ? `<span class="count">${counts[i]} products</span>` : ''}
+            <div class="go">Shop now <i class="fas fa-arrow-right" aria-hidden="true"></i></div>
+          </div>
           <img src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">
-          <span>${esc(Shop.capitalize(c.name))}</span>
         </button>`).join('');
       syncForm();
       renderChips();
     } catch (e) {
-      /* filters still work as free text; ignore */
+      /* filters still work without the option lists */
     }
   }
 
@@ -235,6 +274,8 @@
     if (e.target.closest('[data-clear-all]')) update({ q: '', category: '', brand: '', min: '', max: '', rating: '' });
     const chip = e.target.closest('[data-remove]');
     if (chip) update({ [chip.dataset.remove]: '' });
+    const brandBtn = e.target.closest('[data-brand]');
+    if (brandBtn) update({ brand: brandBtn.dataset.brand === state.brand ? '' : brandBtn.dataset.brand }, { scroll: true });
     const tile = e.target.closest('[data-category]');
     if (tile) update({ category: tile.dataset.category }, { scroll: true });
   });
