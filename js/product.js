@@ -25,7 +25,7 @@
   }
 
   function render(p) {
-    const gallery = [p.image, ...p.images.filter((src) => src !== p.image)].slice(0, 6);
+    const gallery = [...new Set([p.image, ...p.images].filter(Boolean))].slice(0, 10);
     const inWish = Shop.wishlist.has(p.id);
     document.title = `${p.title} — PinkShop`;
     const meta = document.querySelector('meta[name="description"]');
@@ -45,13 +45,7 @@
               ${p.discount > 0 ? `<span class="tag tag-sale">-${p.discount}%</span>` : ''}
               <img id="main-image" src="${esc(gallery[0])}" data-fallback="${esc(p.fallbackImage)}" alt="${esc(p.title)}" referrerpolicy="no-referrer">
             </div>
-            ${gallery.length > 1 ? `
-            <div class="gallery-thumbs" role="list">
-              ${gallery.map((src, i) => `
-                <button type="button" class="thumb ${i === 0 ? 'active' : ''}" data-src="${esc(src)}" aria-label="Show image ${i + 1}" role="listitem">
-                  <img src="${esc(src)}" data-fallback="${esc(p.fallbackImage)}" alt="" loading="lazy" referrerpolicy="no-referrer">
-                </button>`).join('')}
-            </div>` : ''}
+            <div class="gallery-thumbs" role="list" hidden></div>
           </div>
         </div>
 
@@ -120,6 +114,84 @@
       </div>`;
 
     bindDetails(p);
+    setupGallery(p, gallery);
+  }
+
+  /* Resolves to true if the image URL actually loads (broken links are dropped). */
+  function probe(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const timer = setTimeout(() => resolve(false), 8000);
+      img.referrerPolicy = 'no-referrer';
+      img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth > 0); };
+      img.onerror = () => { clearTimeout(timer); resolve(false); };
+      img.src = src;
+    });
+  }
+
+  async function setupGallery(p, gallery) {
+    const results = await Promise.all(gallery.map(probe));
+    const main = document.getElementById('main-image');
+    if (!main) return; // page re-rendered meanwhile
+    const images = gallery.filter((_, i) => results[i]);
+
+    // No working photo at all: one fallback picture, no thumbs or arrows.
+    if (!images.length) {
+      if (!main.dataset.failed) {
+        main.dataset.failed = '1';
+        main.classList.add('is-fallback');
+        main.src = p.fallbackImage;
+      }
+      return;
+    }
+
+    let index = 0;
+    const show = (i) => {
+      index = (i + images.length) % images.length;
+      delete main.dataset.failed;
+      main.classList.remove('is-fallback');
+      main.src = images[index];
+      container.querySelectorAll('.thumb').forEach((t, n) => {
+        t.classList.toggle('active', n === index);
+        if (n === index) t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      });
+      const counter = container.querySelector('.gallery-counter');
+      if (counter) counter.textContent = `${index + 1} / ${images.length}`;
+    };
+
+    if (main.getAttribute('src') !== images[0] || main.dataset.failed) show(0);
+    if (images.length < 2) return;
+
+    const stage = container.querySelector('.gallery-main');
+    stage.insertAdjacentHTML('beforeend', `
+      <button type="button" class="gallery-nav prev" aria-label="Previous image"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+      <button type="button" class="gallery-nav next" aria-label="Next image"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+      <span class="gallery-counter" aria-live="polite">1 / ${images.length}</span>`);
+    stage.querySelector('.prev').addEventListener('click', () => show(index - 1));
+    stage.querySelector('.next').addEventListener('click', () => show(index + 1));
+
+    const thumbs = container.querySelector('.gallery-thumbs');
+    thumbs.innerHTML = images.map((src, i) => `
+      <button type="button" class="thumb ${i === 0 ? 'active' : ''}" aria-label="Show image ${i + 1}" role="listitem">
+        <img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      </button>`).join('');
+    thumbs.hidden = false;
+    thumbs.querySelectorAll('.thumb').forEach((t, i) => t.addEventListener('click', () => show(i)));
+
+    // Keyboard arrows (when not typing) and touch swipe.
+    document.addEventListener('keydown', (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.body.classList.contains('modal-open')) return;
+      if (e.key === 'ArrowLeft') show(index - 1);
+      if (e.key === 'ArrowRight') show(index + 1);
+    });
+    let startX = null;
+    stage.addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 40) show(index + (dx < 0 ? 1 : -1));
+      startX = null;
+    });
   }
 
   function bindDetails(p) {
@@ -130,15 +202,6 @@
     container.querySelectorAll('[data-step]').forEach((btn) =>
       btn.addEventListener('click', () => (qty.value = clamp(Number(qty.value) + Number(btn.dataset.step)))));
     qty.addEventListener('change', () => (qty.value = clamp(qty.value)));
-
-    container.querySelectorAll('.thumb').forEach((thumb) =>
-      thumb.addEventListener('click', () => {
-        const main = document.getElementById('main-image');
-        delete main.dataset.failed;
-        main.classList.remove('is-fallback');
-        main.src = thumb.dataset.src;
-        container.querySelectorAll('.thumb').forEach((t) => t.classList.toggle('active', t === thumb));
-      }));
 
     document.getElementById('add-btn').addEventListener('click', () => {
       const n = clamp(qty.value);
