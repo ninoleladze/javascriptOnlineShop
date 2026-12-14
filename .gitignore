@@ -1,0 +1,11 @@
+# Dependencies (e.g. from npx serve)
+node_modules/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
